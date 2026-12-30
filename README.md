@@ -7,7 +7,9 @@ This repo ia s fork of [aws/bike-kem](https://github.com/awslabs/bike-kem/tree/m
 - `_scripts`: contains helper scripts for build BIKE with different decoder and to run benchmark
 
 
-## BF-max implementation
+## BF-max 
+
+### Implementation
 
 Three version of the decoder:
 
@@ -23,6 +25,16 @@ Three version of the decoder:
 ```
 
 
+### Code layout
+
+Same structure as the BGF decoder of the reference implementation:
+
+- `include/internal/decode_bfmax_internal.h`: decoder state and the `bfmax_decode_ctx` method table (`compute_upc`, `max`, `find`, `update`), filled at run time by `bfmax_decode_ctx_init()` like `decode_ctx_init()` for BGF.
+- `src/decode/decode_bfmax.c`: the algorithm (architecture agnostic).
+- `src/decode/decode_bfmax_portable.c`: plain C kernels, plus `bfmax_update_port_naive()` (no autocorrelation table, selected by `BFMAX_NAIVE`).
+- `src/decode/decode_bfmax_avx2.c`: AVX2 kernels.
+
+The portable and the AVX2 kernels implement the same algorithm with the same tie-breaking, so they return the same error vector bit by bit.
 
 ## Build options
 
@@ -37,13 +49,3 @@ Three version of the decoder:
 The hand-written decoder code uses at most AVX2 intrinsics (`*_avx2.c` files are compiled with `-mavx2`).
 
 
-## BFmax code layout
-
-Same structure as the BGF decoder of the reference implementation:
-
-- `include/internal/decode_bfmax_internal.h`: decoder state and the `bfmax_decode_ctx` method table (`compute_upc`, `max`, `find`, `update`), filled at run time by `bfmax_decode_ctx_init()` like `decode_ctx_init()` for BGF.
-- `src/decode/decode_bfmax.c`: the algorithm (architecture agnostic).
-- `src/decode/decode_bfmax_portable.c`: plain C kernels, plus `bfmax_update_port_naive()` (no autocorrelation table, selected by `BFMAX_NAIVE`).
-- `src/decode/decode_bfmax_avx2.c`: AVX2 kernels.
-
-The portable and the AVX2 kernels implement the same algorithm with the same tie-breaking, so they return the same error vector bit by bit.
