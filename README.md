@@ -6,6 +6,24 @@ This repo ia s fork of [aws/bike-kem](https://github.com/awslabs/bike-kem/tree/m
 - `_docs`: contains descriptions of all the modifications done.
 - `_scripts`: contains helper scripts for build BIKE with different decoder and to run benchmark
 
+
+## BF-max implementation
+
+Three version of the decoder:
+
+1. `native`: plain implementation of the decoder whithout any explicit intrinsics, all optimization delegated to the compiler;
+2. `portable`: implementation of the decoder with the correlation matrix, but whithout any explicit intrisics;
+3. `avx2`: implementation of the decoder with the correlation matrix and explicit intrisics.
+
+
+```
+1. ./_scripts/build.sh BFMAX --naive --march native
+2. ./_scripts/build.sh BFMAX --portable --march native
+3. ./_scripts/build.sh BFMAX 
+```
+
+
+
 ## Build options
 
 | CMake option | Default | Effect |
