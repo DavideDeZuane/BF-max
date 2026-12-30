@@ -1,6 +1,5 @@
 #include <stdint.h>
 #include <math.h>
-#include <x86intrin.h>
 
 typedef struct {
     uint64_t n;

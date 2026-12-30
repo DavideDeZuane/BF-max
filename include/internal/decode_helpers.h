@@ -34,70 +34,9 @@
 #define POS            uint32_t
 #define SIGNED_POS     int32_t
 ////////////////////////////////////////////////////////////////////////////////
-#ifndef ITER_MAX_BFMAX
-#define ITER_MAX_BFMAX          ((int)(1.5 * T))
-#endif
-//------------------------------------------------------------------------------
-#ifndef ITER_MAX_BF
-#define ITER_MAX_BF             (5)
-#endif
-//------------------------------------------------------------------------------
-#ifndef ITER_MAX_HYBRID_BFMAX
-#define ITER_MAX_HYBRID_BFMAX   ((int)(0.3 * T))
-#endif
-#ifndef ITER_MAX_HYBRID_BF
-#define ITER_MAX_HYBRID_BF      (3)
-#endif
-//------------------------------------------------------------------------------
-#ifndef ITER_MAX_EXOTIC_BFMAX
-#define ITER_MAX_EXOTIC_BFMAX   ((int)(0.4 * T))
-#endif
-#ifndef ITER_MAX_EXOTIC_BF
-#define ITER_MAX_EXOTIC_BF      (3)
-#endif
-#ifndef TH_RESET_EXOTIC_BF
-#define TH_RESET_EXOTIC_BF      (42)
-#endif
-#ifndef MAX_RESETS_EXOTIC_BF
-#define MAX_RESETS_EXOTIC_BF    (50)
-#endif
-////////////////////////////////////////////////////////////////////////////////
-#define ERROR(...)                                  \
-    do {                                            \
-        printf("\n[!] [%s] ", __func__);            \
-        printf(__VA_ARGS__);                        \
-        printf("\n");                               \
-        exit(1);                                    \
-    } while(0)
-////////////////////////////////////////////////////////////////////////////////
-#if defined(DECODER_BFMAX)
-  #define CSV_DEC               "BFMAX"
-  #define CSV_PARAM             ITER_MAX_BFMAX
-  #define CSV_STR               "ITER_MAX_BFMAX"
-  #define CSV_SPEC              "%d"
-#elif defined (DECODER_BGF)
-  #define CSV_DEC               "BGF"
-  #define CSV_PARAM             DECODER_NUM_ITER
-  #define CSV_STR               "DECODER_NUM_ITER"
-  #define CSV_SPEC              "%d"
-#elif defined (DECODER_HYBRID)
-  #define CSV_DEC               "HYBRID"
-  #define CSV_PARAM             ITER_MAX_HYBRID_BFMAX,ITER_MAX_HYBRID_BF
-  #define CSV_STR               "ITER_MAX_HYBRID_BFMAX,ITER_MAX_HYBRID_BF"
-  #define CSV_SPEC              "%d,%d"
-#elif defined (DECODER_OOP)
-  #define CSV_DEC               "OOP"
-  #define CSV_PARAM             ITER_MAX_BF
-  #define CSV_STR               "ITER_MAX_BF"
-  #define CSV_SPEC              "%d"
-#elif defined (DECODER_EXOTIC)
-  #define CSV_DEC               "EXOTIC"
-  #define CSV_PARAM             ITER_MAX_EXOTIC_BFMAX,ITER_MAX_EXOTIC_BF,TH_RESET_EXOTIC_BF,MAX_RESETS_EXOTIC_BF
-  #define CSV_STR               "ITER_MAX_EXOTIC_BFMAX,ITER_MAX_EXOTIC_BF,TH_RESET_EXOTIC_BF,MAX_RESETS_EXOTIC_BF"
-  #define CSV_SPEC              "%d,%d,%d,%d"
-#else
-  #error "No decoder defined"
-#endif
+/* Iteration limits, ERROR() and the CSV_* description live in
+ * decoder_params.h (plain C, shared with the portable BFmax and the tests). */
+#include "decoder_params.h"
 ////////////////////////////////////////////////////////////////////////////////
 #define TH0 43
 #define TH1 38
@@ -292,7 +231,7 @@ static INLINE void u8_to_dense(
    }
 }
 
-#if defined(__AVX2__)
+#if ((defined(__AVX2__)))
 ////////////////////////////////////////////////////////////////////////////////
 /* FAST BF-MAX UPDATE (autocorrelation table + minority-sign scatter)
  *

@@ -294,5 +294,9 @@ void decode(OUT e_t *e, IN const ct_t *ct, IN const sk_t *sk)
   decode_oop_internal(e, ct, sk);
 #elif defined (DECODER_EXOTIC)
   decode_exotic_internal(e, ct, sk);
+#elif defined (DECODER_PICKYFIX)
+  decode_pickyfix_internal(e, ct, sk);
+#elif defined (DECODER_BIKEFLIP)
+  decode_bikeflip_internal(e, ct, sk);
 #endif
 }

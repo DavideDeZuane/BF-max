@@ -12,19 +12,22 @@ target_sources(${PROJECT_NAME}
 ##########################################################################################
 # DECODER SOURCE FILE SELECTION 
 ##########################################################################################
-# BFmax decoder
+# NOTE: no decoder builds an AVX512 source file (decode_avx512.c,
+# decode_bfmax_avx512.c): the hand-written decoder code uses at most AVX2.
+
+# BFmax decoder: algorithm + portable kernels (+ AVX2 kernels on x86-64),
+# selected at run time like BGF (see decode_bfmax_internal.h)
 if(DECODER STREQUAL "BFMAX")
   target_sources(${PROJECT_NAME}
     PRIVATE
-      ${CMAKE_CURRENT_LIST_DIR}/decode_bfmax_avx2.c
+      ${CMAKE_CURRENT_LIST_DIR}/decode_bfmax.c
+      ${CMAKE_CURRENT_LIST_DIR}/decode_bfmax_portable.c
   )
-  
-  if(USE_AVX512)
+  if(X86_64)
     target_sources(${PROJECT_NAME}
       PRIVATE
-        ${CMAKE_CURRENT_LIST_DIR}/decode_bfmax_avx512.c
+        ${CMAKE_CURRENT_LIST_DIR}/decode_bfmax_avx2.c
     )
-  # For the source file of AVX512
   endif()
 
 # Hybrid decoder
@@ -48,12 +51,6 @@ elseif(DECODER STREQUAL "OOP")
       PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}/decode_avx2.c
     )
-    if(USE_AVX512)
-      target_sources(${PROJECT_NAME}
-        PRIVATE
-          ${CMAKE_CURRENT_LIST_DIR}/decode_avx512.c
-      )
-    endif()
   endif()
 
 # EXOTIC decoder
@@ -68,12 +65,6 @@ elseif(DECODER STREQUAL "EXOTIC")
       PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}/decode_avx2.c
     )
-    if(USE_AVX512)
-      target_sources(${PROJECT_NAME}
-        PRIVATE
-          ${CMAKE_CURRENT_LIST_DIR}/decode_avx512.c
-      )
-    endif()
   endif()
 
 # BGF Decoder
@@ -87,11 +78,33 @@ elseif(DECODER STREQUAL "BGF")
       PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}/decode_avx2.c
     )
-    if(USE_AVX512)
-      target_sources(${PROJECT_NAME}
-        PRIVATE
-          ${CMAKE_CURRENT_LIST_DIR}/decode_avx512.c
-      )
-    endif()
+  endif()
+
+# PICKYFIX Decoder
+elseif(DECODER STREQUAL "PICKYFIX")
+  target_sources(${PROJECT_NAME}
+    PRIVATE
+     ${CMAKE_CURRENT_LIST_DIR}/decode_pickyfix_avx2.c
+      ${CMAKE_CURRENT_LIST_DIR}/decode_portable.c
+  )
+  if(X86_64)
+    target_sources(${PROJECT_NAME}
+      PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/decode_avx2.c
+    )
+  endif()
+
+# BIKEFLIP Decoder
+elseif(DECODER STREQUAL "BIKEFLIP")
+  target_sources(${PROJECT_NAME}
+    PRIVATE
+     ${CMAKE_CURRENT_LIST_DIR}/decode_bikeflip_avx2.c
+      ${CMAKE_CURRENT_LIST_DIR}/decode_portable.c
+  )
+  if(X86_64)
+    target_sources(${PROJECT_NAME}
+      PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/decode_avx2.c
+    )
   endif()
 endif()

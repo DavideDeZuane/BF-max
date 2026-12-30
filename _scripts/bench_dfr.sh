@@ -30,9 +30,16 @@ Usage: $(basename "$0") <DECODER> [-c CORES] [-o OFFSET] [-p PARALLEL_BUILDS] [-
                        (default: min(CORES,4))
   -j CMAKE_JOBS       job interni a ogni singola build cmake (default $DEFAULT_CMAKE_JOBS)
 
+
+Variabili d'ambiente opzionali (stesse opzioni CMake di build.sh):
+  BIKE_PORTABLE=ON     forza il codice portable (solo BGF e BFMAX)
+  BIKE_MARCH=<target>  valore di -march (es. x86-64, x86-64-v3, native);
+                        vuoto = default del compilatore
+
 Esempi:
   $(basename "$0") BGF
   $(basename "$0") BFMAX -c 16 -o 0
+  BIKE_PORTABLE=ON $(basename "$0") BFMAX
 EOF
     exit 1
 }
@@ -80,6 +87,8 @@ fi
 # --------------------------------------------------------------------------
 # Config
 # --------------------------------------------------------------------------
+BIKE_PORTABLE="${BIKE_PORTABLE:-OFF}"
+BIKE_MARCH="${BIKE_MARCH:-}"
 SRC_DIR="${ROOT_DIR}"
 RVALUES="${SCRIPT_DIR}/common/primes/L1_primes.txt"
 [[ -f "${RVALUES}" ]] || die "file dei primi non trovato: ${RVALUES}"
@@ -91,7 +100,7 @@ mkdir -p "$BUILD_ROOT"
 
 ################################################################################
 info "configuring + building (parallel, one build dir per R)"
-info "decoder: $DECODER"
+info "decoder: $DECODER, portable: $BIKE_PORTABLE, march: '$BIKE_MARCH'"
 info "using $CORES cores starting at offset $OFFSET (of $TOTAL_CORES total)"
 
 build_one() {
@@ -105,6 +114,8 @@ build_one() {
           -DRELIABILITY_LEVEL=5 \
           -DCMAKE_POLICY_VERSION_MINIMUM=3.11 \
           -DUSE_AVX512=OFF \
+          -DPORTABLE="$BIKE_PORTABLE" \
+          -DMARCH="$BIKE_MARCH" \
           -DDECODER="$DECODER" \
           -DR_BITS="$r" \
           -DBUILD_DFR_TEST=ON \
@@ -115,7 +126,7 @@ build_one() {
     cp "$build_dir/tests/bike-dfr-test" "$OUTPUT/R-$r.out"
 }
 export -f build_one
-export SRC_DIR BUILD_ROOT OUTPUT CMAKE_JOBS DECODER
+export SRC_DIR BUILD_ROOT OUTPUT CMAKE_JOBS DECODER BIKE_PORTABLE BIKE_MARCH
 
 i=0
 while IFS= read -r r || [ -n "$r" ]; do

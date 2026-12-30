@@ -39,14 +39,17 @@ rotr_small(OUT syndrome_t *out, IN const syndrome_t *in, IN const size_t bits)
 {
   bike_static_assert(sizeof(*out) > (8 * R_QWORDS), rotr_small_qw_err);
 
+  const uint64_t word_shift = (bits / 64);
+  const uint64_t inword_shift = (bits % 64);
+
   // Convert |bits| to 0/1 by using !!bits; then create a mask of 0 or
   // 0xffffffffff Use high_shift to avoid undefined behaviour when doing x << 64;
-  const uint64_t mask       = (0 - (!!bits));
-  const uint64_t high_shift = (64 - bits) & u64_barrier(mask);
+  const uint64_t mask       = (0 - (!!inword_shift));
+  const uint64_t high_shift = (64 - inword_shift) & u64_barrier(mask);
 
   for(size_t i = 0; i < R_QWORDS; i++) {
-    const uint64_t low_part  = in->qw[i] >> bits;
-    const uint64_t high_part = (in->qw[i + 1] << high_shift) & u64_barrier(mask);
+    const uint64_t low_part  = in->qw[i+word_shift] >> inword_shift;
+    const uint64_t high_part = (in->qw[i + 1 + word_shift] << high_shift) & u64_barrier(mask);
     out->qw[i]               = low_part | high_part;
   }
 }
@@ -56,9 +59,9 @@ void rotate_right_port(OUT syndrome_t *out,
                        IN const uint32_t    bitscount)
 {
   // Rotate (64-bit) quad-words
-  rotr_big(out, in, (bitscount / 64));
+  // rotr_big(out, in, (bitscount / 64));
   // Rotate bits (less than 64)
-  rotr_small(out, out, (bitscount % 64));
+  rotr_small(out, in, bitscount); //(bitscount % 64));
 }
 
 // Duplicates the first R_BITS of the syndrome three times

@@ -64,6 +64,16 @@
  
  void cpu_features_init(void)
  {
+ #if FORCE_PORTABLE
+   // Portable build: leave every flag at zero
+   avx2_flag   = 0;
+   pclmul_flag = 0;
+ #  if defined(AVX512)
+   avx512_flag  = 0;
+   vpclmul_flag = 0;
+ #  endif
+   return;
+ #endif
    uint32_t eax, ebx, ecx, edx;
    if(!get_cpuid_count(EXTENDED_FEATURES_LEAF, EXTENDED_FEATURES_SUBLEAF_ZERO,
                        &eax, &ebx, &ecx, &edx)) {

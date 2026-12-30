@@ -15,6 +15,7 @@ source "${SCRIPT_DIR}/common/common.sh"
 SOURCE_DIR="${ROOT_DIR}"
 BUILD_DIR_NAME="build"
 USE_AVX512="OFF"
+PORTABLE="OFF"
 JOBS="$(nproc 2>/dev/null || echo 4)"
 R_BITS=""
 MARCH=""
@@ -40,24 +41,36 @@ DECODER (required, case-insensitive):
   $(decoder_list_str)
 
 Options:
-  --avx512               Enable USE_AVX512=ON (default: OFF, AVX2 only)
+  --portable             PORTABLE=ON: force the portable C code paths
+                          (BGF and BFMAX only; default: OFF, run-time dispatch)
+  --avx512               USE_AVX512=ON: hand-written AVX512 kernels of gf2x and
+                          sampling (the decoders never use AVX512 intrinsics;
+                          default: OFF)
   --build-dir <dir>      Build directory (default: "build" at project root).
                           Relative paths are resolved against the project root.
   --jobs <N>              Number of parallel make jobs (default: nproc)
   --r-bits <N>            Override R_BITS (default: unset, uses project default)
-  --march <target>        Manual override for -march (default: automatic, see below)
+  --march <target>        Manual override for -march, also --march=<target>
+                          (default: automatic, see below)
   -h, --help              Show this help
 
 Default -march target (if --march is not passed):
-  --avx512 NOT passed -> -march=x86-64-v3
+  default              -> -march=x86-64-v3  (compiler may use up to AVX2)
   --avx512 passed      -> -march=native
+  --portable passed    -> -march=x86-64     (baseline SSE2 only; pass
+                          --march x86-64-v3 to compare with the AVX2 build
+                          at equal compiler flags)
+-march only affects what the compiler may emit while optimizing; the
+hand-written kernels use at most AVX2. With --march native/x86-64-v4 the
+compiler may auto-vectorize with AVX512.
 
 Examples:
   $(basename "$0") BGF
-  $(basename "$0") BFMAX --avx512
+  $(basename "$0") BFMAX --portable
+  $(basename "$0") BFMAX --portable --march x86-64-v3
   $(basename "$0") OOP --build-dir build-oop --jobs 8
   $(basename "$0") BGF --r-bits 12323
-  $(basename "$0") BFMAX --avx512 --march=skylake-avx512
+  $(basename "$0") BFMAX --march native
 EOF
 }
 
@@ -91,6 +104,7 @@ shift
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --avx512)      USE_AVX512="ON"; shift ;;
+    --portable)    PORTABLE="ON"; shift ;;
     --build-dir)   [[ $# -ge 2 ]] || die "--build-dir requires an argument"
                    BUILD_DIR_NAME="$2"; shift 2 ;;
     --jobs)        [[ $# -ge 2 ]] || die "--jobs requires an argument"
@@ -99,6 +113,7 @@ while [[ $# -gt 0 ]]; do
                    R_BITS="$2"; shift 2 ;;
     --march)       [[ $# -ge 2 ]] || die "--march requires an argument"
                    MARCH="$2"; MARCH_SET_BY_USER=true; shift 2 ;;
+    --march=*)     MARCH="${1#--march=}"; MARCH_SET_BY_USER=true; shift ;;
     -h|--help)     usage; exit 0 ;;
     *)             die "unknown option: $1" ;;
   esac
@@ -109,6 +124,8 @@ BUILD_DIR="$(resolve_build_dir "${BUILD_DIR_NAME}")"
 if [[ "${MARCH_SET_BY_USER}" == false ]]; then
   if [[ "${USE_AVX512}" == "ON" ]]; then
     MARCH="native"
+  elif [[ "${PORTABLE}" == "ON" ]]; then
+    MARCH="x86-64"
   else
     MARCH="x86-64-v3"
   fi
@@ -118,8 +135,8 @@ CMAKE_FLAGS=(
   "${FIXED_CMAKE_FLAGS[@]}"
   -DDECODER="${DECODER}"
   -DUSE_AVX512="${USE_AVX512}"
-  -DCMAKE_C_FLAGS="-march=${MARCH}"
-  -DCMAKE_CXX_FLAGS="-march=${MARCH}"
+  -DPORTABLE="${PORTABLE}"
+  -DMARCH="${MARCH}"
 )
 [[ -n "${R_BITS}" ]] && CMAKE_FLAGS+=(-DR_BITS="${R_BITS}")
 
@@ -138,6 +155,7 @@ hr
 printf "  %-14s %s\n" "Project root:" "${ROOT_DIR}"
 printf "  %-14s %s\n" "Decoder:"    "${DECODER}"
 printf "  %-14s %s\n" "USE_AVX512:" "${USE_AVX512}"
+printf "  %-14s %s\n" "PORTABLE:"   "${PORTABLE}"
 printf "  %-14s %s\n" "-march:"     "${MARCH}"
 printf "  %-14s %s\n" "Build dir:"  "${BUILD_DIR}"
 printf "  %-14s %s\n" "Jobs:"       "${JOBS}"
@@ -178,6 +196,7 @@ hr
 echo -e "${CHECK} ${BOLD}${GREEN}Build completed successfully${RESET} ${DIM}(${ELAPSED}s)${RESET}"
 printf "  %-14s %s\n" "Decoder:"    "${DECODER}"
 printf "  %-14s %s\n" "USE_AVX512:" "${USE_AVX512}"
+printf "  %-14s %s\n" "PORTABLE:"   "${PORTABLE}"
 printf "  %-14s %s\n" "-march:"     "${MARCH}"
 [[ -n "${R_BITS}" ]] && printf "  %-14s %s\n" "R_BITS:" "${R_BITS}"
 printf "  %-14s %s\n" "Output:" "${BUILD_DIR}/"

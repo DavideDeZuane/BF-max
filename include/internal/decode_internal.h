@@ -7,7 +7,6 @@
 
 #pragma once
 
-#pragma once
 #include "cpu_features.h"
 #include "defs.h"
 #include "types.h"
@@ -36,16 +35,12 @@ void bit_sliced_adder_avx2(OUT upc_t *upc,
                            IN const size_t    num_of_slices);
 void bit_slice_full_subtract_avx2(OUT upc_t *upc, IN uint8_t val);
 
-#if defined(AVX512)
-void rotate_right_avx512(OUT syndrome_t *out,
-                         IN const syndrome_t *in,
-                         IN uint32_t          bitscount);
-void dup_avx512(IN OUT syndrome_t *s);
-void bit_sliced_adder_avx512(OUT upc_t *upc,
-                             IN OUT syndrome_t *rotated_syndrome,
-                             IN const size_t    num_of_slices);
-void bit_slice_full_subtract_avx512(OUT upc_t *upc, IN uint8_t val);
-#endif // AVX512
+// NOTE: decode_avx512.c is not built and not dispatched. The decoders of this
+// repository use at most AVX2 hand-written code (the compiler may still use
+// AVX512 when auto-vectorizing, see the MARCH option). In addition,
+// rotate512_small() in decode_avx512.c has its quotient and remainder swapped
+// (bitscount = count / 512, zmm_shift = count % 512) since rotate_right was
+// changed to rotate by the full bit count.
 #endif // X86_64
 
 // Decode methods struct (used only by the BGF decoder)
@@ -62,15 +57,9 @@ typedef struct decode_ctx_st {
 
 _INLINE_ void decode_ctx_init(decode_ctx *ctx)
 {
+  // With -DPORTABLE=ON, cpu_features_init() reports no x86 extension, so the
+  // portable functions are selected.
 #if defined(X86_64)
-#if defined(AVX512)
-  if(is_avx512_enabled()) {
-    ctx->rotate_right            = rotate_right_avx512;
-    ctx->dup                     = dup_avx512;
-    ctx->bit_sliced_adder        = bit_sliced_adder_avx512;
-    ctx->bit_slice_full_subtract = bit_slice_full_subtract_avx512;
-  } else
-#endif
   if(is_avx2_enabled()) {
     ctx->rotate_right            = rotate_right_avx2;
     ctx->dup                     = dup_avx2;
@@ -86,13 +75,17 @@ _INLINE_ void decode_ctx_init(decode_ctx *ctx)
   }
 }
 
-// The two alternative decoder implementations, selected at compile time
-// via the DECODER_BGF / DECODER_BFMAX macros (see CMakeLists.txt).
+// Decoder implementations, selected at compile time via the DECODER_<NAME>
+// macros (see cmake/compilation-flags.cmake).
+// BGF and BFMAX have a portable and an AVX2 implementation (run-time dispatch).
 void decode_bgf_internal(OUT e_t *e, IN const ct_t *ct, IN const sk_t *sk);
-
-#if defined(X86_64)
 void decode_bfmax_internal(OUT e_t *e, IN const ct_t *ct, IN const sk_t *sk);
+
+// Experimental decoders: AVX2 only.
+#if defined(X86_64)
 void decode_hybrid_internal(OUT e_t *e, IN const ct_t *ct, IN const sk_t *sk);
 void decode_oop_internal(OUT e_t *e, IN const ct_t *ct, IN const sk_t *sk);
 void decode_exotic_internal(OUT e_t *e, IN const ct_t *ct, IN const sk_t *sk);
+void decode_pickyfix_internal(OUT e_t *e, IN const ct_t *ct, IN const sk_t *sk);
+void decode_bikeflip_internal(OUT e_t *e, IN const ct_t *ct, IN const sk_t *sk);
 #endif

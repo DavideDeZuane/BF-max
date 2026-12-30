@@ -8,7 +8,7 @@
 #include <time.h>
 
 #include "cpu_features.h"
-#include "decode_helpers.h"
+#include "decoder_params.h"
 #include "kem.h"
 
 ////////////////////////////////////////////////////////////////////////////////

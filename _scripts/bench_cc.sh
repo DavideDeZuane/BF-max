@@ -14,7 +14,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${SCRIPT_DIR}/common.sh"
+source "${SCRIPT_DIR}/common/common.sh"
 
 CPU_CORE=0   # pin the clock cycle measurement to this core
 
@@ -30,8 +30,15 @@ Usage: $(basename "$0") <DECODER> <RUNS> <PRIMES_FILE> [NAME=VALUE ...]
   NAME=VALUE ...       parametri di compile-time opzionali, passati come
                         -DCOMPILER_DEFINE_NAME=VALUE
 
+
+Variabili d'ambiente opzionali (stesse opzioni CMake di build.sh):
+  BIKE_PORTABLE=ON     forza il codice portable (solo BGF e BFMAX)
+  BIKE_MARCH=<target>  valore di -march (es. x86-64, x86-64-v3, native);
+                        vuoto = default del compilatore
+
 Esempi:
   $(basename "$0") BFMAX 1000 _docs/primes/test_primes.txt ITER_MAX_BFMAX=200
+  BIKE_PORTABLE=ON $(basename "$0") BFMAX 1000 _docs/primes/test_primes.txt
   $(basename "$0") HYBRID 1000 _docs/primes/test_primes.txt \\
       ITER_MAX_HYBRID_BFMAX=200 ITER_MAX_HYBRID_BF=50
 EOF
@@ -62,6 +69,8 @@ shift 3
 BUILD_FLAGS=(
   -DRELIABILITY_LEVEL=5
   -DUSE_AVX512=OFF
+  -DPORTABLE="${BIKE_PORTABLE:-OFF}"
+  -DMARCH="${BIKE_MARCH:-}"
   -DBUILD_CC_TEST=ON
   -DCMAKE_BUILD_TYPE=Release
   -DSTANDALONE_IMPL=1
@@ -84,7 +93,7 @@ SRC_DIR="${ROOT_DIR}"
 BUILD_DIR="${OUTPUT}/build"
 
 info "start $(date +"%Y-%m-%d-%H-%M-%S")"
-info "decoder: $DECODER, runs: $RUNS, primes: $PRIMES"
+info "decoder: $DECODER, runs: $RUNS, primes: $PRIMES, portable: ${BIKE_PORTABLE:-OFF}, march: '${BIKE_MARCH:-}'"
 
 while IFS= read -r line || [[ -n "$line" ]]; do
     [[ -z "$line" || "$line" =~ ^# ]] && continue
