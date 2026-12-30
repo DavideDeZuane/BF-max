@@ -1,0 +1,7 @@
+--- src/decode/decode.c	2026-12-30 14:19:16.026215562 +0100
++++ src/decode/decode.c	2026-12-30 14:32:28.548541508 +0100
+@@ -299,4 +299,4 @@
+ #elif defined (DECODER_BIKEFLIP)
+   decode_bikeflip_internal(e, ct, sk);
+ #endif
+-}+}

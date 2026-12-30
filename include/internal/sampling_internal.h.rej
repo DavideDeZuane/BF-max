@@ -1,0 +1,7 @@
+--- include/internal/sampling_internal.h	2026-12-30 14:19:16.026064597 +0100
++++ include/internal/sampling_internal.h	2026-12-30 14:32:28.548541508 +0100
+@@ -82,4 +82,4 @@
+     ctx->sample_error_vec_indices = sample_error_vec_indices_port;
+ #endif
+   }
+-}+}
