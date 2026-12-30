@@ -1,9 +1,0 @@
---- include/stats.h	2026-12-30 14:19:16.026105452 +0100
-+++ include/stats.h	2026-12-30 14:27:28.517575134 +0100
-@@ -1,6 +1,5 @@
- #include <stdint.h>
- #include <math.h>
--#include <x86intrin.h>
- 
- typedef struct {
-     uint64_t n;

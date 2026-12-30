@@ -1,7 +1,0 @@
---- include/internal/gf2x_internal.h	2026-12-30 14:19:16.026015880 +0100
-+++ include/internal/gf2x_internal.h	2026-12-30 14:32:28.548541508 +0100
-@@ -179,4 +179,4 @@
-     ctx->mul_base        = gf2x_mul_base_port;
-     ctx->sqr             = gf2x_sqr_port;
-   }
--}+}

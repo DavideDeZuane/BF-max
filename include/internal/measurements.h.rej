@@ -1,7 +1,0 @@
---- include/internal/measurements.h	2026-12-30 14:19:16.026046127 +0100
-+++ include/internal/measurements.h	2026-12-30 14:32:28.548541508 +0100
-@@ -88,4 +88,4 @@
- 
- // repeat the test (WARMUP + OUTER_REPEAT * REPEAT) times
- // for every batch of REPEAT runs, take the average cycles
--// then output the minimum of the OUTER_REPEAT averages+// then output the minimum of the OUTER_REPEAT averages
