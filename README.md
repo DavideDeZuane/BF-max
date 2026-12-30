@@ -36,18 +36,6 @@ Three version of the decoder:
 
 The hand-written decoder code uses at most AVX2 intrinsics (`*_avx2.c` files are compiled with `-mavx2`).
 
-```sh
-# AVX2 build (run-time dispatch picks AVX2 when available)
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSTANDALONE_IMPL=1 -DDECODER=BFMAX -DMARCH=x86-64-v3
-# portable build, for the experiments on the portable code
-cmake -S . -B build-port -DCMAKE_BUILD_TYPE=Release -DSTANDALONE_IMPL=1 -DDECODER=BFMAX -DPORTABLE=ON
-# same with the helper scripts
-./_scripts/build.sh BFMAX --portable
-# portable without the autocorrelation table (--naive implies --portable)
-./_scripts/build.sh BFMAX --naive
-BIKE_PORTABLE=ON BIKE_BFMAX_NAIVE=ON ./_scripts/bench_cc.sh BFMAX 1000 _docs/primes/test_primes.txt
-BIKE_PORTABLE=ON ./_scripts/bench_cc.sh BFMAX 1000 _docs/primes/test_primes.txt
-```
 
 ## BFmax code layout
 
