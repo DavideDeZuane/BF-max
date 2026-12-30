@@ -1,5 +1,7 @@
 
+
 ## Simulations
+
 
 To track the amount of time required to compelete a specific utility and use `nfty.sh` for reporting when done use the following use the following command:
 
@@ -13,6 +15,10 @@ TIME_FMT=$(printf "%02dh:%02dm:%02ds" $((ELAPSED/3600)) $((ELAPSED%3600/60)) $((
 curl -d "OOP(3) Constant time done in ${TIME_FMT}" https://ntfy.sh/bike-bfmax
 ' &
 ```
+
+### Moving process
+
+I processi si possono muovere tra core anche a runtime 
 
 
 
