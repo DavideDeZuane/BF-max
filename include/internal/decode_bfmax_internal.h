@@ -26,6 +26,16 @@
 #include "types.h"
 #include "utilities.h"
 
+// BFMAX_NAIVE_UPDATE (CMake: -DBFMAX_NAIVE=ON, requires -DPORTABLE=ON):
+// portable variant without the autocorrelation table. Every flip updates the
+// counters directly: for each of the D toggled syndrome bits, +-1 on the
+// N0 * D columns that check it (N0 * D * D byte updates per flip), then a full
+// scan for the new maximum. It returns the same error vector as the other
+// implementations and exists to measure the benefit of the table.
+#if !defined(BFMAX_NAIVE_UPDATE)
+#  define BFMAX_NAIVE_UPDATE 0
+#endif
+
 ////////////////////////////////////////////////////////////////////////////////
 // Sizes
 ////////////////////////////////////////////////////////////////////////////////
@@ -48,6 +58,7 @@
 // Everything the decoder touches lives in one struct, so the caller can wipe
 // it with a single DEFER_CLEANUP (it is derived from the secret key).
 typedef struct bfmax_state_s {
+  // Not computed when BFMAX_NAIVE_UPDATE is set.
   // A[b][b2][t] = #{(k, m) : htr[b][k] + h[b2][m] == t (mod R_BITS)}.
   // Flipping bit p of block b changes the counter of column j of block b2 by
   // -A[b][b2][(j - p) mod R_BITS] (+2 for every row that becomes unsatisfied).
@@ -115,6 +126,7 @@ void     bfmax_compute_upc_port(IN OUT bfmax_state_t *st);
 uint8_t  bfmax_max_port(IN const bfmax_state_t *st);
 uint32_t bfmax_find_port(IN const bfmax_state_t *st, IN uint8_t mx);
 uint8_t  bfmax_update_port(IN OUT bfmax_state_t *st, IN uint32_t flip);
+uint8_t  bfmax_update_port_naive(IN OUT bfmax_state_t *st, IN uint32_t flip);
 
 #if defined(X86_64)
 void     bfmax_compute_upc_avx2(IN OUT bfmax_state_t *st);
@@ -147,6 +159,10 @@ _INLINE_ void bfmax_decode_ctx_init(bfmax_decode_ctx *ctx)
     ctx->compute_upc = bfmax_compute_upc_port;
     ctx->max         = bfmax_max_port;
     ctx->find        = bfmax_find_port;
-    ctx->update      = bfmax_update_port;
+#if BFMAX_NAIVE_UPDATE
+    ctx->update = bfmax_update_port_naive;
+#else
+    ctx->update = bfmax_update_port;
+#endif
   }
 }

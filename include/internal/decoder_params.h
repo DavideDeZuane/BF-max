@@ -70,7 +70,11 @@
 // Builds configured with -DPORTABLE=ON get a "-PORT" suffix in the decoder
 // column, so results of the portable and of the AVX2 code paths can't be
 // mixed up in the same CSV.
-#if defined(FORCE_PORTABLE) && FORCE_PORTABLE
+// -DBFMAX_NAIVE=ON (portable BFmax without autocorrelation table) gets
+// "-PORT-NAIVE".
+#if defined(BFMAX_NAIVE_UPDATE) && BFMAX_NAIVE_UPDATE
+#  define CSV_IMPL_SUFFIX "-PORT-NAIVE"
+#elif defined(FORCE_PORTABLE) && FORCE_PORTABLE
 #  define CSV_IMPL_SUFFIX "-PORT"
 #else
 #  define CSV_IMPL_SUFFIX ""

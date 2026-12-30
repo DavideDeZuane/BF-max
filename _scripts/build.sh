@@ -16,6 +16,7 @@ SOURCE_DIR="${ROOT_DIR}"
 BUILD_DIR_NAME="build"
 USE_AVX512="OFF"
 PORTABLE="OFF"
+BFMAX_NAIVE="OFF"
 JOBS="$(nproc 2>/dev/null || echo 4)"
 R_BITS=""
 MARCH=""
@@ -43,6 +44,8 @@ DECODER (required, case-insensitive):
 Options:
   --portable             PORTABLE=ON: force the portable C code paths
                           (BGF and BFMAX only; default: OFF, run-time dispatch)
+  --naive                BFMAX_NAIVE=ON: portable BFmax without the
+                          autocorrelation table (implies --portable; BFMAX only)
   --avx512               USE_AVX512=ON: hand-written AVX512 kernels of gf2x and
                           sampling (the decoders never use AVX512 intrinsics;
                           default: OFF)
@@ -68,6 +71,7 @@ Examples:
   $(basename "$0") BGF
   $(basename "$0") BFMAX --portable
   $(basename "$0") BFMAX --portable --march x86-64-v3
+  $(basename "$0") BFMAX --naive
   $(basename "$0") OOP --build-dir build-oop --jobs 8
   $(basename "$0") BGF --r-bits 12323
   $(basename "$0") BFMAX --march native
@@ -105,6 +109,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --avx512)      USE_AVX512="ON"; shift ;;
     --portable)    PORTABLE="ON"; shift ;;
+    --naive)       BFMAX_NAIVE="ON"; PORTABLE="ON"; shift ;;
     --build-dir)   [[ $# -ge 2 ]] || die "--build-dir requires an argument"
                    BUILD_DIR_NAME="$2"; shift 2 ;;
     --jobs)        [[ $# -ge 2 ]] || die "--jobs requires an argument"
@@ -136,6 +141,7 @@ CMAKE_FLAGS=(
   -DDECODER="${DECODER}"
   -DUSE_AVX512="${USE_AVX512}"
   -DPORTABLE="${PORTABLE}"
+  -DBFMAX_NAIVE="${BFMAX_NAIVE}"
   -DMARCH="${MARCH}"
 )
 [[ -n "${R_BITS}" ]] && CMAKE_FLAGS+=(-DR_BITS="${R_BITS}")
@@ -156,6 +162,7 @@ printf "  %-14s %s\n" "Project root:" "${ROOT_DIR}"
 printf "  %-14s %s\n" "Decoder:"    "${DECODER}"
 printf "  %-14s %s\n" "USE_AVX512:" "${USE_AVX512}"
 printf "  %-14s %s\n" "PORTABLE:"   "${PORTABLE}"
+printf "  %-14s %s\n" "BFMAX_NAIVE:" "${BFMAX_NAIVE}"
 printf "  %-14s %s\n" "-march:"     "${MARCH}"
 printf "  %-14s %s\n" "Build dir:"  "${BUILD_DIR}"
 printf "  %-14s %s\n" "Jobs:"       "${JOBS}"
@@ -197,6 +204,7 @@ echo -e "${CHECK} ${BOLD}${GREEN}Build completed successfully${RESET} ${DIM}(${E
 printf "  %-14s %s\n" "Decoder:"    "${DECODER}"
 printf "  %-14s %s\n" "USE_AVX512:" "${USE_AVX512}"
 printf "  %-14s %s\n" "PORTABLE:"   "${PORTABLE}"
+printf "  %-14s %s\n" "BFMAX_NAIVE:" "${BFMAX_NAIVE}"
 printf "  %-14s %s\n" "-march:"     "${MARCH}"
 [[ -n "${R_BITS}" ]] && printf "  %-14s %s\n" "R_BITS:" "${R_BITS}"
 printf "  %-14s %s\n" "Output:" "${BUILD_DIR}/"

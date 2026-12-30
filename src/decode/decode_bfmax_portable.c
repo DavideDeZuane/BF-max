@@ -109,3 +109,33 @@ uint8_t bfmax_update_port(IN OUT bfmax_state_t *st, IN const uint32_t flip)
   }
   return mx;
 }
+
+// Naive update (no autocorrelation table), see BFMAX_NAIVE_UPDATE
+uint8_t bfmax_update_port_naive(IN OUT bfmax_state_t *st, IN const uint32_t flip)
+{
+  const uint32_t b   = flip / R_BITS;
+  const uint32_t pos = flip - (b * R_BITS);
+
+  for(size_t k = 0; k < D; k++) {
+    // Toggle the syndrome bit of row r
+    size_t r = st->htr[b][k] + pos;
+    r -= (r >= R_BITS) ? R_BITS : 0;
+    const uint8_t s = (st->s[r] ^= 1);
+
+    // Row r became unsatisfied: +1 on the columns that check it, else -1
+    const uint8_t delta = s ? 1 : (uint8_t)-1;
+    st->hw += s ? 1 : -1;
+
+    for(size_t b2 = 0; b2 < N0; b2++) {
+      uint8_t *upc_b2 = &st->upc[b2 * R_BITS];
+      for(size_t m = 0; m < D; m++) {
+        size_t c = st->h[b2][m] + r;
+        c -= (c >= R_BITS) ? R_BITS : 0;
+        upc_b2[c] = (uint8_t)(upc_b2[c] + delta);
+      }
+    }
+  }
+
+  // Full scan for the maximum of the next iteration
+  return bfmax_max_port(st);
+}

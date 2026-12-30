@@ -174,6 +174,14 @@ if(PORTABLE)
   set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DFORCE_PORTABLE=1")
 endif()
 
+# BFMAX_NAIVE=ON: portable BFmax without the autocorrelation table (direct
+# N0*D*D counter updates per flip), to measure the benefit of the table.
+# Requires DECODER=BFMAX and PORTABLE=ON.
+option(BFMAX_NAIVE "Portable BFmax without autocorrelation table (needs PORTABLE=ON)" OFF)
+if(BFMAX_NAIVE)
+  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DBFMAX_NAIVE_UPDATE=1")
+endif()
+
 ##########################################################################################
 # AVX2 OPTIMIZATION 
 ##########################################################################################
@@ -223,7 +231,11 @@ if(PORTABLE AND (portable_decoder_index EQUAL -1))
                       "(${DECODER} uses AVX2 intrinsics directly)")
 endif()
 
-message(STATUS "Decoder: ${DECODER}  PORTABLE: ${PORTABLE}  MARCH: '${MARCH}'  USE_AVX512: ${USE_AVX512}")
+if(BFMAX_NAIVE AND ((NOT PORTABLE) OR (NOT DECODER STREQUAL "BFMAX")))
+  message(FATAL_ERROR "BFMAX_NAIVE=ON requires DECODER=BFMAX and PORTABLE=ON")
+endif()
+
+message(STATUS "Decoder: ${DECODER}  PORTABLE: ${PORTABLE}  BFMAX_NAIVE: ${BFMAX_NAIVE}  MARCH: '${MARCH}'  USE_AVX512: ${USE_AVX512}")
 
 # cmake variables with prefix "COMPILER_DEFINE_" are used to define compile-time constants
 get_cmake_property(CACHE_VARIABLES CACHE_VARIABLES)

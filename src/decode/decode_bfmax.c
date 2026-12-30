@@ -23,12 +23,12 @@ _INLINE_ void bfmax_state_cleanup(IN OUT bfmax_state_t *st)
 }
 
 // Per-key precomputation: sparse rows/columns and autocorrelation tables
-// (about N0 * N0 * D * D byte increments).
+// (about N0 * N0 * D * D byte increments). The tables are skipped by the
+// naive variant, which does not use them.
 _INLINE_ void bfmax_state_init(OUT bfmax_state_t *st, IN const sk_t *sk)
 {
   bike_memset(st->htr, 0, sizeof(st->htr));
   bike_memset(st->h, 0, sizeof(st->h));
-  bike_memset(st->A, 0, sizeof(st->A));
 
   for(uint32_t b = 0; b < N0; b++) {
     for(uint32_t k = 0; k < D; k++) {
@@ -36,6 +36,12 @@ _INLINE_ void bfmax_state_init(OUT bfmax_state_t *st, IN const sk_t *sk)
       st->h[b][k]   = (R_BITS - sk->wlist[b].val[k]) % R_BITS;
     }
   }
+
+#if BFMAX_NAIVE_UPDATE
+  return;
+#endif
+
+  bike_memset(st->A, 0, sizeof(st->A));
 
   for(uint32_t b = 0; b < N0; b++) {
     for(uint32_t b2 = 0; b2 < N0; b2++) {

@@ -33,6 +33,8 @@ Usage: $(basename "$0") <DECODER> <RUNS> <PRIMES_FILE> [NAME=VALUE ...]
 
 Variabili d'ambiente opzionali (stesse opzioni CMake di build.sh):
   BIKE_PORTABLE=ON     forza il codice portable (solo BGF e BFMAX)
+  BIKE_BFMAX_NAIVE=ON  BFmax portable senza tabella di autocorrelazione
+                        (solo BFMAX, richiede BIKE_PORTABLE=ON)
   BIKE_MARCH=<target>  valore di -march (es. x86-64, x86-64-v3, native);
                         vuoto = default del compilatore
 
@@ -70,6 +72,7 @@ BUILD_FLAGS=(
   -DRELIABILITY_LEVEL=5
   -DUSE_AVX512=OFF
   -DPORTABLE="${BIKE_PORTABLE:-OFF}"
+  -DBFMAX_NAIVE="${BIKE_BFMAX_NAIVE:-OFF}"
   -DMARCH="${BIKE_MARCH:-}"
   -DBUILD_CC_TEST=ON
   -DCMAKE_BUILD_TYPE=Release
