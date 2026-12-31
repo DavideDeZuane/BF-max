@@ -74,8 +74,8 @@ _INLINE_ void recompute_syndrome(OUT syndrome_t *syndrome,
   gf2x_mod_add(&tmp_c0, &tmp_c0, &e0);
 
   // Recompute the syndrome using the updated ciphertext
+  // (compute_syndrome already duplicates it: no second ctx->dup needed)
   compute_syndrome(syndrome, &tmp_c0, h0, ctx);
-  ctx->dup(syndrome);
 }
 
 // Function:  unslice_upc
@@ -93,20 +93,29 @@ _INLINE_ void recompute_syndrome(OUT syndrome_t *syndrome,
 // NOTICE: In total, there are 2*R_BITS UPC counters. Therefore, this function must be
 // called N0 = 2 times.
 //
-_INLINE_ void
-unslice_upc(OUT uint8_t upc_raw[R_BITS], IN upc_t *upc) {
-    memset(upc_raw, 0, R_BITS * (sizeof(*upc_raw)));
+// Byte i of the result = bit i of b (0 or 1). Carry-free: replicate b in the 8
+// bytes, keep bit i in byte i, then move each byte's bit to position 0.
+_INLINE_ uint64_t
+spread_bits(uint8_t b) {
+    const uint64_t y = ((uint64_t)b * 0x0101010101010101ULL) & 0x8040201008040201ULL;
+    return ((y + 0x7F7F7F7F7F7F7F7FULL) >> 7) & 0x0101010101010101ULL;
+}
 
-    for (uint32_t j = 0; j < SLICES; j++) {
-        uint8_t val = (1 << j);
-        for (size_t k = 0; k < R_BYTES; k++) {
-            // Since R_BITS is not a multiple of 8, there are blocks that we do not need to
-            // consider. Therefore nblocks = R_BITS % 8 in this case.
-            size_t nblocks = k < (R_BYTES - 1) ? 8 : R_BITS % 8;
-            for (size_t l = 0; l < nblocks; l++) {
-                upc_raw[k * 8 + l] += ((upc->slice[j].u.r.val.raw[k] >> l) % 2) * val;
-            }
+// The counters of 8 columns are built at once: byte l of acc is the counter
+// of column 8k + l (each slice j adds its bit with weight 2^j). The bits of
+// the last byte beyond R_BITS are cleared, so upc_raw[R_BITS .. 8*R_BYTES)
+// is zero, as with the original bit-by-bit loop.
+_INLINE_ void
+unslice_upc(OUT uint8_t *upc_raw, IN upc_t *upc) {
+    for (size_t k = 0; k < R_BYTES; k++) {
+        uint64_t acc = 0;
+        for (uint32_t j = 0; j < SLICES; j++) {
+            acc |= spread_bits(upc->slice[j].u.r.val.raw[k]) << j;
         }
+        if (k == R_BYTES - 1) {
+            acc &= (R_BITS % 8) ? ((1ULL << (8 * (R_BITS % 8))) - 1) : ~0ULL;
+        }
+        memcpy(&upc_raw[8 * k], &acc, sizeof(acc));  // little endian
     }
 }
 
@@ -191,14 +200,18 @@ partial_count(OUT uint8_t *counts, IN uint16_t *reduced_upcs) {
 
         // BE CAREFUL: We assume the CPU uses a barrel shifter, otherwise tgt_col, which
         // is sensible, may leak.
-        uint8_t val = counters >> tgt_col * COUNTING_SORT_BUCKETS;
+        // tgt_col is 0xFF for the counters outside the range: reduce the shift
+        // modulo 64 (what x86 does in hardware) to avoid undefined behaviour;
+        // the value is masked out by valid_col_mask anyway.
+        const uint32_t shift = (tgt_col * COUNTING_SORT_BUCKETS) & 63;
+        uint8_t val = counters >> shift;
 
         uint32_t not_FF_mask = ~(secure_cmp32(val, 0xFF));
 
         // Convert 32 bits mask to 64 bits
         uint64_t mask = (uint32_t)((valid_col_mask & not_FF_mask) + 1U) - 1ULL;
 
-        counters += (uint64_t)(mask << tgt_col * COUNTING_SORT_BUCKETS);
+        counters += (uint64_t)(mask << shift);
     }
     for (uint32_t i = 0; i < COUNTING_SORT_BUCKETS; i++) {
         counts[i] = (uint8_t)(counters >> i * COUNTING_SORT_BUCKETS);
@@ -253,19 +266,24 @@ reduce_upcs_then_count(OUT uint8_t *counts,
     // This loop is responsible for reducing the UPC counters. That is, it will take
     // an UPC in {0, 1, ..., 255} to {0, 1, ..., 7}.
     // The rule for this reduction depends on base and
-    for (uint32_t index = 0; index < 2 * R_BITS; index++) {
-        uint8_t reduced_upc = upc_for_index(ff_upc, index);
+    // Block by block: avoids a division and a modulo per counter
+    uint32_t index = 0;
+    for (uint32_t blk = 0; blk < N0; blk++) {
+        const uint8_t *upcs = ff_upc->blocks[blk];
+        for (uint32_t j = 0; j < R_BITS; j++, index++) {
+            uint8_t reduced_upc = upcs[j];
 
-        uint8_t greater_mask = ~secure_l32_mask(base + step * 8 - 1, reduced_upc);
-        uint8_t lower_mask   = ~secure_l32_mask(reduced_upc, base);
+            uint8_t greater_mask = ~secure_l32_mask(base + step * 8 - 1, reduced_upc);
+            uint8_t lower_mask   = ~secure_l32_mask(reduced_upc, base);
 
-        reduced_upc -= base;
-        reduced_upc = reduced_upc >> division_by_step_shift; // reduced_upc /= step;
+            reduced_upc -= base;
+            reduced_upc = reduced_upc >> division_by_step_shift; // reduced_upc /= step;
 
-        // if (reduced_upc > base + step * 8 || reduced_upc < base) reduced_upc = 0xFF;
-        reduced_upc |= (lower_mask | greater_mask);
+            // if (reduced_upc > base + step * 8 || reduced_upc < base) reduced_upc = 0xFF;
+            reduced_upc |= (lower_mask | greater_mask);
 
-        reduced_upcs[index] = reduced_upc;
+            reduced_upcs[index] = reduced_upc;
+        }
     }
     partial_count(counts, reduced_upcs);
 }
@@ -590,9 +608,12 @@ flip_worst_fit_indexes(OUT e_t *e, IN fixflip_upc_t *ff_upc, IN uint32_t n_flips
     //      n_found_eq_thresh = ff_threshold.n_equal_threshold
     //      n_found_gt_thresh + n_found_eq_thresh = n_flips
 
-    // Runs through all the 2*R_BITS UPC counters
-    for (uint32_t i = 0; i < 2 * R_BITS; i++) {
-        uint8_t counter = upc_for_index(ff_upc, i);
+    // Runs through all the 2*R_BITS UPC counters, block by block (no division
+    // and modulo per counter)
+    uint32_t i = 0;
+    for (uint32_t blk = 0; blk < N0; blk++) {
+    for (uint32_t j = 0; j < R_BITS; j++, i++) {
+        uint8_t counter = ff_upc->blocks[blk][j];
 
         // mask_gt assumes the following values:
         //      0 if the current counter is <= ff_threshold.threshold
@@ -615,8 +636,10 @@ flip_worst_fit_indexes(OUT e_t *e, IN fixflip_upc_t *ff_upc, IN uint32_t n_flips
         n_found_eq_thresh += mask_eq;
         e_decomp[i] ^= (mask_gt | mask_eq);
     }
+    }
    //  assert(n_found_eq_thresh == ff_threshold.n_equal_threshold);
    //  assert(n_found_gt_thresh == n_flips - ff_threshold.n_equal_threshold);
+    (void)n_found_gt_thresh; // only used by the assert above
 
     compress_e(e, e_decomp);
 
