@@ -5,5 +5,7 @@
 - [x] How to handle avx512 implementation and stuff
 - [x] Write README
 - [x] Improve DFR simulator (handling cpu pinning/moving cpu)
-- [ ] Improve notes inside the docs
+- [x] Improve notes inside the docs
 - [ ] Run benchmarks of BF-max and add to the paper
+- [ ] Add time table to the README
+- [x] Add BFMAX description to the docs
