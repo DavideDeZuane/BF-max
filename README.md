@@ -50,6 +50,14 @@ Both take the same positional arguments:
 
 Each run write its results to a nwe directory in the root of the repository.
 
+Examples:
+
+```
+./_scripts/bench_dfr.sh BFMAX 1e9 _scripts/common/primes/L1_primes.txt ITER_MAX_BFMAX=200
+./_scripts/bench_cc.sh BFMAX 1000 _scripts/common/primes/L1_primes.txt ITER_MAX_BFMAX=200
+
+```
+
 
 ### DFR
 
@@ -87,20 +95,8 @@ values of the longest free block.
 - if some simulations end up sharing a core, `./_scripts/rebalance_cpus.sh` finds them and moves them to free cores without stopping them: `--apply` moves them.
 
 
-
-
-
-```
-./_scripts/bench_dfr.sh <DECODER> <NUM_TEST> <FILE_PRIMES>
-```
-
-To run multiple decode at the same time you can use two flags
-
-- `-c` which define the number of core required
-- `-o` offset 
-
-
-If you have some problem with arranging simulation you can use the script `rebalance_cpus.sh`
-
-
 ### Clock Cycles
+
+For each value of `R`, the script builds the decoder and measure the average number of clock cycles of a decapsulation over `NUM_TESTS` runs.
+
+The results are in `cc.csv` in the output directory.
