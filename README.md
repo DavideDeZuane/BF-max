@@ -55,7 +55,6 @@ Examples:
 ```
 ./_scripts/bench_dfr.sh BFMAX 1e9 _scripts/common/primes/L1_primes.txt ITER_MAX_BFMAX=200
 ./_scripts/bench_cc.sh BFMAX 1000 _scripts/common/primes/L1_primes.txt ITER_MAX_BFMAX=200
-
 ```
 
 
