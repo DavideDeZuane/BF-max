@@ -44,7 +44,7 @@ Both take the same positional arguments:
 ```
 
 - `DECODER`: the decoder to build, the accepted values are listed in `_scripts/common/decoders.txt`.
-- `NUM_TEST`: the number of decapsulations for each value of `R` (expressed ad 1e9).
+- `NUM_TEST`: the number of decapsulations for each value of `R` (in scientific notation 1e9).
 - `PRIMES_FILE`: a file with one value of `R` per line, an example in `_scripts/common/primes/L1_primes.txt`.
 - `NAME=VALUE`: optional compile-time parameters, passed to CMake. Use them to change the maximum number of iterations of a decoder.
 
@@ -53,8 +53,42 @@ Each run write its results to a nwe directory in the root of the repository.
 
 ### DFR
 
-Compile the decoder with a specific value of prime and pin to a cpu
-To run dfr benchmarks:
+For each value of `R`, the script builds the decoder, then runs the simulations in parallel with GNU parallel: each value of `R` runs on its own core, pinned with `taskset`.
+
+```
+./_scripts/bench_dfr.sh <DECODER> <NUM_TESTS> <PRIMES_FILE> [options] [NAME=VALUE ...]
+```
+
+Options (after `PRIMES_FILE`, in any order):
+
+- `-c CORES`: number of cores used for the simulations (default: all but one).
+- `-o OFFSET`: first core to use (default: `0`). The instance uses the cores from `OFFSET` to `OFFSET + CORES - 1`.
+
+The output directory contains:
+
+- `dfr.csv`: one line per value of `R` with the columns `dfr, R, tests, failures, dfr`, sorted by `R`;
+- `params.txt`:  decoder, number of tests, primes file, parameters and cores of the run;
+- `log.txt`: the GNU parallel job log (exit code and run time of each `R`);
+- `builds/`: the build directories and their logs.
+
+#### Running several simulatoins at the same time
+
+When machines with an high numbers of cores available we can run several instances side by side,  give each one its own block of cores with `-c` and `-o`, so that the blocks do not overlap:
+
+```
+./_scripts/bench_dfr.sh BFMAX 1e9 _scripts/common/primes/L1_primes.txt -c 64 -o 0
+./_scripts/bench_dfr.sh BGF   1e9 _scripts/common/primes/L1_primes.txt -c 64 -o 64
+```
+
+Some utils are available:
+
+- `./_scripts/free_cores.sh` lists the free cores and suggests the `-c` and `-o`
+values of the longest free block.
+- if some simulations end up sharing a core, `./_scripts/rebalance_cpus.sh` finds them and moves them to free cores without stopping them: `--apply` moves them.
+
+
+
+
 
 ```
 ./_scripts/bench_dfr.sh <DECODER> <NUM_TEST> <FILE_PRIMES>
