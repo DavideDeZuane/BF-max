@@ -9,36 +9,36 @@ This repo ia s fork of [aws/bike-kem](https://github.com/awslabs/bike-kem/tree/m
 
 ## Results
 
-<table>
+<table width="100%">
   <thead>
     <tr>
-      <th align="center">DFR</th>
-      <th align="left">Decoder</th>
-      <th align="right">r (bits)</th>
-      <th align="right">Keygen (kCC)</th>
-      <th align="right">Enc (kCC)</th>
-      <th align="right">Dec (kCC)</th>
+      <th width="120" align="center">DFR</th>
+      <th width="120" align="left">Decoder</th>
+      <th width="120" align="right">r (bits)</th>
+      <th width="120" align="center">Keygen (kCC)</th>
+      <th width="120" align="center">Enc (kCC)</th>
+      <th width="120" align="center">Dec (kCC)</th>
+      <th width="120" align="center">KEM (kCC)</th>
     </tr>
   </thead>
   <tbody>
     <tr><td rowspan="4" align="center" valign="middle">10<sup>−5</sup></td>
-        <td>BGF</td><td align="right">10 427</td><td align="right">386</td><td align="right">86</td><td align="right">428</td></tr>
-    <tr><td>OoP</td><td align="right">11 171</td><td align="right">402</td><td align="right">88</td><td align="right">281</td></tr>
-    <tr><td>BF-Max</td><td align="right">9 883</td><td align="right">378</td><td align="right">86</td><td align="right">622</td></tr>
-    <tr><td>BFH-R</td><td align="right">9 677</td><td align="right">391</td><td align="right">85</td><td align="right">464</td></tr>
+        <td>BGF</td><td align="right">10 427</td><td align="center">386</td><td align="center">86</td><td align="center">428</td><td align="center">900</td></tr>
+    <tr><td>OoP</td><td align="right">11 171</td><td align="center">402</td><td align="center">88</td><td align="center">281</td><td align="center">771</td></tr>
+    <tr><td>BF-Max</td><td align="right">9 883</td><td align="center">378</td><td align="center">86</td><td align="center">622</td><td align="center">1 086</td></tr>
+    <tr><td>BFH-R</td><td align="right">9 677</td><td align="center">391</td><td align="center">85</td><td align="center">464</td><td align="center">940</td></tr>
     <tr><td rowspan="4" align="center" valign="middle">10<sup>−6</sup></td>
-        <td>BGF</td><td align="right">10 589</td><td align="right">396</td><td align="right">87</td><td align="right">432</td></tr>
-    <tr><td>OoP</td><td align="right">11 261</td><td align="right">476</td><td align="right">88</td><td align="right">278</td></tr>
-    <tr><td>BF-Max</td><td align="right">10 037</td><td align="right">399</td><td align="right">86</td><td align="right">626</td></tr>
-    <tr><td>BFH-R</td><td align="right">9 851</td><td align="right">402</td><td align="right">86</td><td align="right">480</td></tr>
+        <td>BGF</td><td align="right">10 589</td><td align="center">396</td><td align="center">87</td><td align="center">432</td><td align="center">915</td></tr>
+    <tr><td>OoP</td><td align="right">11 261</td><td align="center">476</td><td align="center">88</td><td align="center">278</td><td align="center">842</td></tr>
+    <tr><td>BF-Max</td><td align="right">10 037</td><td align="center">399</td><td align="center">86</td><td align="center">626</td><td align="center">1 111</td></tr>
+    <tr><td>BFH-R</td><td align="right">9 851</td><td align="center">402</td><td align="center">86</td><td align="center">480</td><td align="center">968</td></tr>
     <tr><td rowspan="4" align="center" valign="middle">10<sup>−7</sup></td>
-        <td>BGF</td><td align="right">10 837</td><td align="right">383</td><td align="right">87</td><td align="right">439</td></tr>
-    <tr><td>OoP</td><td align="right">11 437</td><td align="right">409</td><td align="right">88</td><td align="right">284</td></tr>
-    <tr><td>BF-Max</td><td align="right">10 133</td><td align="right">397</td><td align="right">86</td><td align="right">625</td></tr>
-    <tr><td>BFH-R</td><td align="right">9 941</td><td align="right">395</td><td align="right">86</td><td align="right">473</td></tr>
+        <td>BGF</td><td align="right">10 837</td><td align="center">383</td><td align="center">87</td><td align="center">439</td><td align="center">909</td></tr>
+    <tr><td>OoP</td><td align="right">11 437</td><td align="center">409</td><td align="center">88</td><td align="center">284</td><td align="center">781</td></tr>
+    <tr><td>BF-Max</td><td align="right">10 133</td><td align="center">397</td><td align="center">86</td><td align="center">625</td><td align="center">1 108</td></tr>
+    <tr><td>BFH-R</td><td align="right">9 941</td><td align="center">395</td><td align="center">86</td><td align="center">473</td><td align="center">954</td></tr>
   </tbody>
 </table>
-
 
 ## BF-max 
 
