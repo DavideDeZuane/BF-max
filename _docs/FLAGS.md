@@ -56,3 +56,35 @@ The lists of the values of `R_BITS` we tested are in `_docs/primes/`
 (e.g. `L1_primes.txt`, `All_primes.txt`); the benchmark scripts use
 `_scripts/common/primes/L1_primes.txt`.
 
+## `COMPILER_DEFINE_<NAME>`
+
+Any CMake variable named `COMPILER_DEFINE_<NAME>` defines the C macro
+`<NAME>`, e.g. `-DCOMPILER_DEFINE_ITER_MAX_BFMAX=200` compiles the code with
+`ITER_MAX_BFMAX=200`. The benchmark scripts use it for their `NAME=VALUE`
+arguments.
+
+
+## Building
+
+Default commands to build and run the project:
+
+```
+rm -rf build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSTANDALONE_IMPL=1 -DRDTSC=1 -DRELIABILITY_LEVEL=5
+cmake --build build -j
+./build/bike-test
+```
+
+`_scripts/build.sh` wraps these steps and uses `-march=x86-64-v3` by default:
+
+```
+./_scripts/build.sh BFMAX                       # AVX2 build
+./_scripts/build.sh BFMAX --portable            # PORTABLE=ON
+./_scripts/build.sh BFMAX --naive               # BFMAX_NAIVE=ON
+./_scripts/build.sh BGF --r-bits 12323          # another value of R_BITS
+./_scripts/build.sh BFMAX --march native        # let the compiler use AVX512
+```
+
+Run `./_scripts/build.sh --help` for all the options.
+
+
