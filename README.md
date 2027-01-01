@@ -70,7 +70,7 @@ For each value of `R`, the script builds the decoder, then runs the simulations 
 Options (after `PRIMES_FILE`, in any order):
 
 - `-c CORES`: number of cores used for the simulations (default: all but one).
-- `-o OFFSET`: first core to use (default: `0`). The instance uses the cores from `OFFSET` to `OFFSET + CORES - 1`.
+- `-o OFFSET`: starting core (default: `0`). The instance uses the cores from `OFFSET` to `OFFSET + CORES - 1`.
 
 The output directory contains:
 
