@@ -14,8 +14,8 @@ This repo ia s fork of [aws/bike-kem](https://github.com/awslabs/bike-kem/tree/m
     <tr>
       <th width="120" align="center">DFR</th>
       <th width="120" align="left">Decoder</th>
-      <th width="120" align="right">r (bits)</th>
-      <th width="120" align="center">Keygen (kCC)</th>
+      <th width="100" align="right">r (bits)</th>
+      <th width="140" align="center">Keygen (kCC)</th>
       <th width="120" align="center">Enc (kCC)</th>
       <th width="120" align="center">Dec (kCC)</th>
       <th width="120" align="center">KEM (kCC)</th>
