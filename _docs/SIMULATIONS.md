@@ -34,6 +34,8 @@ Options (after `PRIMES_FILE`, in any order):
 
 - `-c CORES`: number of cores used for the simulations (default: all but one).
 - `-o OFFSET`: first core to use (default: `0`). The instance uses the cores from `OFFSET` to `OFFSET + CORES - 1`.
+- `-k NUM`: number of test after which the key is regenerated.
+- `-d OUTPUT_DIR`: output directory (created if missing, must be empty; default: `dfr_<date>/` in the root of the repository).
 
 The output directory contains:
 
