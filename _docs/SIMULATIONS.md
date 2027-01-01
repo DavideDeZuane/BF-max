@@ -49,6 +49,13 @@ The output directory contains:
 - `log.txt`: the GNU parallel job log (exit code and run time of each `R`);
 - `builds/`: the build directories and their logs.
 
+### Check Progress
+
+```
+./_scripts/bench_dfr.sh --status results/dfr-bfmax              # una volta
+watch -n 10 ./_scripts/bench_dfr.sh --status results/dfr-bfmax  # si aggiorna ogni 10 s
+```
+
 ### Running several simulations at the same time
 
 On machines with many cores you can run several instances side by side: give each one its own block of cores with `-c` and `-o`, so that the blocks do not overlap:
