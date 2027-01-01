@@ -1,4 +1,4 @@
-QC-MDPC Decoders
+Bit-Flipping Decoders for Ephemeral KEMs
 ------------------------------------------------------------------
 
 This repo ia s fork of [aws/bike-kem](https://github.com/awslabs/bike-kem/tree/master) the main differences are the following directories:
