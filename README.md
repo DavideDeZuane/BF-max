@@ -33,21 +33,27 @@ Same structure as the BGF decoder of the reference implementation:
 - `src/decode/decode_bfmax_avx2.c`: AVX2 kernels.
 
 
-### Build options
-
-| CMake option | Default | Effect |
-|---|---|---|
-| `DECODER` | `BFMAX` | `BGF`, `BFMAX`, `OOP`, `HYBRID`, `EXOTIC`, `PICKYFIX`, `BIKEFLIP` |
-| `PORTABLE` | `OFF` | Forces the portable C code of every run-time dispatcher (gf2x, sampling, BGF and BFmax decoders). Only `BGF` and `BFMAX` have a portable implementation. CSV results get a `-PORT` suffix in the decoder column. |
-| `BFMAX_NAIVE` | `OFF` | Portable BFmax **without** the autocorrelation table: every flip updates the counters directly (N0·D·D byte updates), then scans for the maximum. Same output as the other versions; it is there to measure the benefit of the table. Requires `DECODER=BFMAX` and `PORTABLE=ON`; CSV label `BFMAX-PORT-NAIVE`. |
-| `MARCH` | empty | Value for `-march=` (e.g. `x86-64`, `x86-64-v3`, `x86-64-v4`, `native`). It only controls what the compiler may emit while optimizing: with `x86-64-v4`/`native` it may auto-vectorize with AVX512. Add `-mprefer-vector-width=512` to `CMAKE_C_FLAGS` to make GCC/Clang prefer 512-bit vectors. |
-| `USE_AVX512` | `OFF` | Hand-written AVX512 kernels of the reference gf2x/sampling code. The decoders never use AVX512 intrinsics. |
-
-The hand-written decoder code uses at most AVX2 intrinsics (`*_avx2.c` files are compiled with `-mavx2`).
-
-
 ## Benchmarks
 
+Two scripts automate the whole benchmarking process.  
+Both take the same positional arguments:
+
+```
+./_scripts/bench_dfr.sh <DECODER> <NUM_TESTS> <PRIMES_FILE> [options] [NAME=VALUE ...]
+./_scripts/bench_cc.sh  <DECODER> <NUM_TESTS> <PRIMES_FILE> [NAME=VALUE ...]
+```
+
+- `DECODER`: the decoder to build, the accepted values are listed in `_scripts/common/decoders.txt`.
+- `NUM_TEST`: the number of decapsulations for each value of `R` (expressed ad 1e9).
+- `PRIMES_FILE`: a file with one value of `R` per line, an example in `_scripts/common/primes/L1_primes.txt`.
+- `NAME=VALUE`: optional compile-time parameters, passed to CMake. Use them to change the maximum number of iterations of a decoder.
+
+Each run write its results to a nwe directory in the root of the repository.
+
+
+### DFR
+
+Compile the decoder with a specific value of prime and pin to a cpu
 To run dfr benchmarks:
 
 ```
@@ -63,4 +69,4 @@ To run multiple decode at the same time you can use two flags
 If you have some problem with arranging simulation you can use the script `rebalance_cpus.sh`
 
 
-
+### Clock Cycles
