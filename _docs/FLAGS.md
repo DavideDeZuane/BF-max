@@ -25,6 +25,17 @@ Selects the decoder: `-DDECODER=<TYPE>`, where `<TYPE>` is one of:
 
 The maximum number of iterations of each decoder is set by the `ITER_MAX_*` macros in `include/internal/` and can be changed with `COMPILER_DEFINE_` (see below).
 
+## `USE_AVX512`
+
+The BFmax decoder uses only AVX2 instructions, while the reference code also has hand-written AVX512 kernels. 
+For a fair comparison, these kernels are disabled by default: `-DUSE_AVX512=<ON|OFF>`.
+
+- `ON`: use the AVX512 kernels of gf2x and sampling;
+- `OFF`: disable them (default).
+
+The decoders never use AVX512 intrinsics, with either value. To make sure the compiler does not generate AVX512 instructions either, build with `-DMARCH=x86-64-v3`: AVX512 is not part of that CPU level.
+
+
 ## `R_BITS`
 
 Sets the circulant size at compile time, overriding the default defined in `include/internal/bike_defs.h`: `-DR_BITS=<VALUE>`.
