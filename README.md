@@ -46,3 +46,21 @@ Same structure as the BGF decoder of the reference implementation:
 The hand-written decoder code uses at most AVX2 intrinsics (`*_avx2.c` files are compiled with `-mavx2`).
 
 
+## Benchmarks
+
+To run dfr benchmarks:
+
+```
+./_scripts/bench_dfr.sh <DECODER> <NUM_TEST> <FILE_PRIMES>
+```
+
+To run multiple decode at the same time you can use two flags
+
+- `-c` which define the number of core required
+- `-o` offset 
+
+
+If you have some problem with arranging simulation you can use the script `rebalance_cpus.sh`
+
+
+
