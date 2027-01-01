@@ -34,7 +34,8 @@ Options (after `PRIMES_FILE`, in any order):
 
 - `-c CORES`: number of cores used for the simulations (default: all but one).
 - `-o OFFSET`: first core to use (default: `0`). The instance uses the cores from `OFFSET` to `OFFSET + CORES - 1`.
-- `-k NUM`: number of test after which the key is regenerated.
+- `-f MAX_FAILURES`: stop each value of `R` after `MAX_FAILURES` failures (default: no limit); `dfr.csv` reports the tests actually done.
+- `-k KEYS_EVERY`: new key pair every `KEYS_EVERY` tests (default `1000`; `0`: one key pair for each `R`).
 - `-d OUTPUT_DIR`: output directory (created if missing, must be empty; default: `dfr_<date>/` in the root of the repository).
 
 The output directory contains:

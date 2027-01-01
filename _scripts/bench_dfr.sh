@@ -9,7 +9,7 @@
 #
 # Examples:
 #   ./_scripts/bench_dfr.sh BFMAX 1e6 _scripts/common/primes/L1_primes.txt ITER_MAX_BFMAX=200
-#   ./_scripts/bench_dfr.sh HYBRID 1e6 _scripts/common/primes/L1_primes.txt -c 32 -o 0 \
+#   ./_scripts/bench_dfr.sh HYBRID 1e6 _scripts/common/primes/L1_primes.txt -c 32 -o 0 -k 1000 \
 #       ITER_MAX_HYBRID_BFMAX=200 ITER_MAX_HYBRID_BF=50
 #
 # exit on error
@@ -24,6 +24,8 @@ DEFAULT_CORES=$(( TOTAL_CORES - DEFAULT_FREE_CORES ))
 (( DEFAULT_CORES < 1 )) && DEFAULT_CORES=1
 DEFAULT_OFFSET=0
 DEFAULT_CMAKE_JOBS=1
+DEFAULT_KEYS_EVERY=1000
+DEFAULT_MAX_FAILURES=0
 
 usage() {
     cat >&2 <<EOF
@@ -50,9 +52,21 @@ Opzioni (in qualsiasi posizione dopo PRIMES_FILE):
   -p PARALLEL_BUILDS  quante build cmake in parallelo nella fase di build
                        (default: min(CORES,4))
   -j CMAKE_JOBS       job interni a ogni singola build cmake (default $DEFAULT_CMAKE_JOBS)
+  -d OUTPUT_DIR       cartella dei risultati (path relativo alla cwd o
+                       assoluto; viene creata, se esiste deve essere vuota).
+                       Default: dfr_<data>/ nella radice del repository
+  -f MAX_FAILURES     ferma ogni R appena raggiunge MAX_FAILURES fallimenti
+                       (default $DEFAULT_MAX_FAILURES = nessun limite). Nel csv
+                       finiscono i test fatti davvero, quindi la DFR resta
+                       corretta; con 1000 l'errore relativo e' circa il 3%
+  -k KEYS_EVERY       nuova coppia di chiavi ogni KEYS_EVERY test (default
+                       $DEFAULT_KEYS_EVERY; 0 = una sola chiave per R, come
+                       nella versione originale)
 
 Esempi:
   $(basename "$0") BGF 1e6 _scripts/common/primes/L1_primes.txt
+  $(basename "$0") BGF 1e9 _scripts/common/primes/L1_primes.txt -d results/dfr-bgf
+  $(basename "$0") BFMAX 1e9 _scripts/common/primes/L1_primes.txt -f 1000 -d results/dfr-bfmax
   $(basename "$0") BFMAX 1e9 _scripts/common/primes/L1_primes.txt -c 16 -o 0 \\
       ITER_MAX_BFMAX=200
   $(basename "$0") HYBRID 1e6 _scripts/common/primes/L1_primes.txt \\
@@ -95,6 +109,9 @@ CORES="$DEFAULT_CORES"
 OFFSET="$DEFAULT_OFFSET"
 PARALLEL_BUILDS=""
 CMAKE_JOBS="$DEFAULT_CMAKE_JOBS"
+KEYS_EVERY="$DEFAULT_KEYS_EVERY"
+OUTPUT_DIR=""
+MAX_FAILURES="$DEFAULT_MAX_FAILURES"
 PARAMS=()
 
 need_value() {
@@ -107,6 +124,9 @@ while [[ $# -gt 0 ]]; do
         -o) need_value "$@"; OFFSET="$2"; shift 2 ;;
         -p) need_value "$@"; PARALLEL_BUILDS="$2"; shift 2 ;;
         -j) need_value "$@"; CMAKE_JOBS="$2"; shift 2 ;;
+        -k) need_value "$@"; KEYS_EVERY="$2"; shift 2 ;;
+        -d) need_value "$@"; OUTPUT_DIR="$2"; shift 2 ;;
+        -f) need_value "$@"; MAX_FAILURES="$2"; shift 2 ;;
         -h|--help) usage ;;
         -*) die "opzione sconosciuta '$1'" ;;
         *)
@@ -119,7 +139,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-for v in CORES OFFSET CMAKE_JOBS; do
+for v in CORES OFFSET CMAKE_JOBS KEYS_EVERY MAX_FAILURES; do
     [[ "${!v}" =~ ^[0-9]+$ ]] || die "$v deve essere un intero, ricevuto '${!v}'"
 done
 (( CORES >= 1 )) || die "CORES deve essere almeno 1"
@@ -164,7 +184,18 @@ while IFS= read -r line || [[ -n "$line" ]]; do
 done < "$PRIMES"
 (( ${#RVALUES[@]} > 0 )) || die "nessun valore di R in '$PRIMES'"
 
-OUTPUT="$(make_output_dir dfr)"
+if [[ -n "$OUTPUT_DIR" ]]; then
+    if [[ -e "$OUTPUT_DIR" && ! -d "$OUTPUT_DIR" ]]; then
+        die "'$OUTPUT_DIR' esiste e non e' una cartella"
+    fi
+    if [[ -d "$OUTPUT_DIR" && -n "$(ls -A "$OUTPUT_DIR")" ]]; then
+        die "la cartella '$OUTPUT_DIR' esiste gia' e non e' vuota: scegline un'altra per non mescolare i risultati"
+    fi
+    mkdir -p "$OUTPUT_DIR" || die "impossibile creare la cartella '$OUTPUT_DIR'"
+    OUTPUT="$(cd "$OUTPUT_DIR" && pwd)"
+else
+    OUTPUT="$(make_output_dir dfr)"
+fi
 BUILD_ROOT="$OUTPUT/builds"
 mkdir -p "$BUILD_ROOT"
 
@@ -173,6 +204,8 @@ mkdir -p "$BUILD_ROOT"
     echo "date=$(date +"%Y-%m-%d-%H-%M-%S")"
     echo "decoder=$DECODER"
     echo "tests=$TESTS"
+    echo "keys_every=$KEYS_EVERY"
+    echo "max_failures=$MAX_FAILURES"
     echo "primes=$PRIMES"
     echo "params=${PARAMS[*]+"${PARAMS[*]}"}"
     echo "cores=$CORES"
@@ -183,6 +216,14 @@ mkdir -p "$BUILD_ROOT"
 info "start $(date +"%Y-%m-%d-%H-%M-%S")"
 info "decoder: $DECODER, tests: $TESTS, primes: $PRIMES (${#RVALUES[@]} valori di R)"
 info "parametri: ${PARAMS[*]:-(nessuno, default del codice)}"
+if (( KEYS_EVERY > 0 )); then
+    info "nuova coppia di chiavi ogni $KEYS_EVERY test"
+else
+    info "una sola coppia di chiavi per ogni R"
+fi
+if (( MAX_FAILURES > 0 )); then
+    info "ogni R si ferma a $MAX_FAILURES fallimenti (o a $TESTS test)"
+fi
 info "configuring + building (parallel, one build dir per R)"
 info "using $CORES cores starting at offset $OFFSET (of $TOTAL_CORES total)"
 
@@ -241,7 +282,7 @@ info "measuring decoding failure rate (parallel)"
 RUN_FAILED=0
 printf '%s\n' "${RVALUES[@]}" | sed "s|^|$OUTPUT/R-|; s|\$|.out|" | \
    parallel -j "$CORES" --joblog "$OUTPUT/log.txt" \
-   "taskset -c \$(( $OFFSET + (({%} - 1) % $CORES) )) {}" "$TESTS" >> "$OUTPUT/dfr.csv" \
+   "taskset -c \$(( $OFFSET + (({%} - 1) % $CORES) )) {}" "$TESTS" --keys-every "$KEYS_EVERY" --max-failures "$MAX_FAILURES" >> "$OUTPUT/dfr.csv" \
    || RUN_FAILED=$?
 
 sort -t, -k2,2n "$OUTPUT/dfr.csv" -o "$OUTPUT/dfr.csv"

@@ -8,4 +8,5 @@
 - [x] Improve notes inside the docs
 - [ ] Run benchmarks of BF-max and add to the paper
 - [ ] Add time table to the README
+- [ ] Valore massimo di fallimenti a cui fermarsi (tipo 10000)
 - [x] Add BFMAX description to the docs
