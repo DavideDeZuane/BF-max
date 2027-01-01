@@ -30,6 +30,7 @@ DEFAULT_MAX_FAILURES=0
 usage() {
     cat >&2 <<EOF
 Usage: $(basename "$0") <DECODER> <TESTS> <PRIMES_FILE> [opzioni] [NAME=VALUE ...]
+       $(basename "$0") --status <OUTPUT_DIR>
 
   DECODER              decoder da usare per tutte le build (case-insensitive)
                         valori ammessi: $(decoder_list_str)
@@ -63,6 +64,10 @@ Opzioni (in qualsiasi posizione dopo PRIMES_FILE):
                        $DEFAULT_KEYS_EVERY; 0 = una sola chiave per R, come
                        nella versione originale)
 
+Stato di una simulazione (anche da un altro terminale, mentre gira):
+  $(basename "$0") --status <OUTPUT_DIR>
+  watch -n 10 $(basename "$0") --status <OUTPUT_DIR>
+
 Esempi:
   $(basename "$0") BGF 1e6 _scripts/common/primes/L1_primes.txt
   $(basename "$0") BGF 1e9 _scripts/common/primes/L1_primes.txt -d results/dfr-bgf
@@ -76,8 +81,78 @@ EOF
 }
 
 # --------------------------------------------------------------------------
+# --status: progress of every R, from the files written by the simulations
+# --------------------------------------------------------------------------
+show_status() {
+    local dir="$1"
+    [[ -d "$dir" ]] || die "cartella '$dir' non trovata"
+    local files=("$dir"/R-*.progress)
+    local bins=("$dir"/R-*.out)
+    [[ -e "${bins[0]}" ]] || die "'$dir' non sembra una cartella di bench_dfr.sh (nessun R-*.out)"
+    [[ -f "$dir/params.txt" ]] && grep -E '^(decoder|tests|keys_every|max_failures)=' "$dir/params.txt" | tr '\n' ' ' && echo
+    {
+        for b in "${bins[@]}"; do
+            r="${b##*/R-}"; r="${r%.out}"
+            f="$dir/R-$r.progress"
+            if [[ -f "$f" ]]; then
+                awk -F= '{ v[$1] = $2 } END {
+                    printf "%s %s %s %s %s %s %s %s %s\n", v["r"], v["trials"], v["target"], v["failures"],
+                           v["max_failures"], v["keys"], v["started"], v["updated"], v["state"] }' "$f"
+            else
+                echo "$r - - - - - - - queued"
+            fi
+        done
+    } | sort -n | awk -v now="$(date +%s)" '
+        function fmt(s,   d, h, m) {
+            if (s < 0) return "-"
+            d = int(s / 86400); h = int((s % 86400) / 3600); m = int((s % 3600) / 60)
+            if (d > 0) return sprintf("%dg%02dh", d, h)
+            if (h > 0) return sprintf("%dh%02dm", h, m)
+            return sprintf("%dm%02ds", m, int(s % 60))
+        }
+        BEGIN {
+            printf "%7s %15s %7s %10s %11s %10s %9s  %s\n", "R", "test fatti", "%", "fallim.", "DFR", "test/s", "ETA", "stato"
+        }
+        $9 == "queued" { printf "%7s %15s %7s %10s %11s %10s %9s  %s\n", $1, "-", "-", "-", "-", "-", "-", "in coda"; q++; next }
+        {
+            r = $1; n = $2; tgt = $3; k = $4; mf = $5; st = $7; up = $8; state = $9
+            el = up - st
+            pct = (tgt > 0) ? n / tgt : 0
+            if (mf > 0 && k / mf > pct) pct = k / mf
+            if (state == "done") pct = 1
+            rate = (el > 0) ? n / el : 0
+            eta = -1
+            if (state == "running" && rate > 0) {
+                eta = (tgt - n) / rate
+                if (mf > 0 && k > 0) { e2 = (mf - k) * el / k; if (e2 < eta) eta = e2 }
+                eta -= (now - up)
+                if (eta < 0) eta = 0
+            }
+            lab = state
+            if (state == "running") { lab = "in corso"; run++ }
+            else if (state == "done") { lab = "finito"; fin++ }
+            else if (state == "interrupted") { lab = "interrotto"; stop++ }
+            if (state == "running" && now - up > 120) { lab = "fermo? (nessun aggiornamento da " fmt(now - up) ")"; stale++ }
+            dfr = (n > 0) ? sprintf("%.3e", k / n) : "-"
+            printf "%7s %15s %6.1f%% %10s %11s %10.0f %9s  %s\n", r, n, 100 * pct, k, dfr, rate, fmt(eta), lab
+        }
+        END {
+            printf "\nfiniti: %d   in corso: %d   in coda: %d", fin, run, q
+            if (stop) printf "   interrotti: %d", stop
+            if (stale) printf "   senza aggiornamenti: %d", stale
+            printf "\n"
+        }'
+}
+
+# --------------------------------------------------------------------------
 # Argument parsing
 # --------------------------------------------------------------------------
+if [[ $# -ge 1 && "$1" == "--status" ]]; then
+    [[ $# -eq 2 ]] || die "uso: $(basename "$0") --status <OUTPUT_DIR>"
+    show_status "$2"
+    exit 0
+fi
+
 if [[ $# -ge 1 && ( "$1" == "-h" || "$1" == "--help" ) ]]; then
     load_valid_decoders
     usage
@@ -276,13 +351,14 @@ fi
 
 ################################################################################
 info "measuring decoding failure rate (parallel)"
+info "stato: $(basename "$0") --status $OUTPUT"
 
 # one job per R, each parallel slot is pinned to its own core
 # (a failed R does not stop the others: it is reported at the end)
 RUN_FAILED=0
 printf '%s\n' "${RVALUES[@]}" | sed "s|^|$OUTPUT/R-|; s|\$|.out|" | \
    parallel -j "$CORES" --joblog "$OUTPUT/log.txt" \
-   "taskset -c \$(( $OFFSET + (({%} - 1) % $CORES) )) {}" "$TESTS" --keys-every "$KEYS_EVERY" --max-failures "$MAX_FAILURES" >> "$OUTPUT/dfr.csv" \
+   "taskset -c \$(( $OFFSET + (({%} - 1) % $CORES) )) {}" "$TESTS" --keys-every "$KEYS_EVERY" --max-failures "$MAX_FAILURES" --progress "{.}.progress" >> "$OUTPUT/dfr.csv" \
    || RUN_FAILED=$?
 
 sort -t, -k2,2n "$OUTPUT/dfr.csv" -o "$OUTPUT/dfr.csv"

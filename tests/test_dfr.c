@@ -129,6 +129,44 @@ static void report_progress(uint64_t trial, uint64_t failures, uint64_t total)
 
 static volatile sig_atomic_t g_stop_requested = 0;
 
+/* ---------------------------------------------------------------------- */
+/* Progress file (--progress FILE): rewritten every PROGRESS_SECONDS, read */
+/* by "bench_dfr.sh --status". key=value lines, replaced atomically.      */
+/* ---------------------------------------------------------------------- */
+
+#ifndef PROGRESS_SECONDS
+#  define PROGRESS_SECONDS 10
+#endif
+
+static const char *g_progress_path = NULL;
+static time_t      g_started       = 0;
+
+static void write_progress(uint64_t trial, uint64_t target, uint64_t failures,
+                           uint64_t max_failures, uint64_t keys,
+                           const char *state)
+{
+  if(g_progress_path == NULL) {
+    return;
+  }
+  char tmp[4096];
+  if(snprintf(tmp, sizeof(tmp), "%s.tmp", g_progress_path) >= (int)sizeof(tmp)) {
+    return;
+  }
+  FILE *f = fopen(tmp, "w");
+  if(f == NULL) {
+    return;
+  }
+  fprintf(f,
+          "r=%d\ntrials=%" PRIu64 "\ntarget=%" PRIu64 "\nfailures=%" PRIu64
+          "\nmax_failures=%" PRIu64 "\nkeys=%" PRIu64
+          "\nstarted=%lld\nupdated=%lld\nstate=%s\n",
+          R_BITS, trial, target, failures, max_failures, keys,
+          (long long)g_started, (long long)time(NULL), state);
+  if(fclose(f) == 0) {
+    rename(tmp, g_progress_path);
+  }
+}
+
 static void handle_sigint(int sig)
 {
   (void)sig;
@@ -145,9 +183,16 @@ int main(int argc, char *argv[])
   uint64_t keys_every  = KEYS_EVERY;
   uint64_t max_failures = MAX_FAILURES;
 
-  /* Usage: bike-dfr-test [NUM_TRIALS] [--keys-every K] [--max-failures F] */
+  /* Usage: bike-dfr-test [NUM_TRIALS] [--keys-every K] [--max-failures F]
+   *                      [--progress FILE] */
   for(int a = 1; a < argc; a++) {
-    if(strcmp(argv[a], "--keys-every") == 0 ||
+    if(strcmp(argv[a], "--progress") == 0) {
+      if(a + 1 >= argc) {
+        fprintf(stderr, "--progress needs a file name\n");
+        return EXIT_FAILURE;
+      }
+      g_progress_path = argv[++a];
+    } else if(strcmp(argv[a], "--keys-every") == 0 ||
        strcmp(argv[a], "--max-failures") == 0) {
       const char *opt = argv[a];
       if(a + 1 >= argc) {
@@ -217,6 +262,10 @@ int main(int argc, char *argv[])
 
   e_t e_out; /* diagnostic only, from decode() on failing trials */
 
+  g_started            = time(NULL);
+  time_t last_progress = g_started;
+  write_progress(trial, num_trials, failures, max_failures, keys, "running");
+
   while(trial < num_trials && !g_stop_requested &&
         (max_failures == 0 || failures < max_failures)) {
 
@@ -269,6 +318,15 @@ int main(int argc, char *argv[])
 
     trial++;
 
+    if((trial & 1023) == 0) {
+      const time_t now = time(NULL);
+      if(now - last_progress >= PROGRESS_SECONDS) {
+        write_progress(trial, num_trials, failures, max_failures, keys,
+                       "running");
+        last_progress = now;
+      }
+    }
+
     if(trial % REPORT_INTERVAL == 0) {
      #ifdef DEBUG
       report_progress(trial, failures, num_trials);
@@ -288,6 +346,9 @@ int main(int argc, char *argv[])
            STR(W_FAIL) PRIu64 "  DFR = %.6e  keys = %" PRIu64 "\n",
            trial, failures, (double)failures / (double)trial, keys);
   }
+
+  write_progress(trial, num_trials, failures, max_failures, keys,
+                 g_stop_requested ? "interrupted" : "done");
 
   double final_dfr = (trial > 0) ? ((double)failures / (double)trial) : 0.0;
   printf("dfr, %d, %" PRIu64 ", %" PRIu64 ", %.9f\n",

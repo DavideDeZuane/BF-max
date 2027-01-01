@@ -38,6 +38,10 @@ Options (after `PRIMES_FILE`, in any order):
 - `-k KEYS_EVERY`: new key pair every `KEYS_EVERY` tests (default `1000`; `0`: one key pair for each `R`).
 - `-d OUTPUT_DIR`: output directory (created if missing, must be empty; default: `dfr_<date>/` in the root of the repository).
 
+```
+./_scripts/bench_dfr.sh BFMAX 1e9 _scripts/common/primes/L1_primes.txt -k 100 -f 1000 -d results/dfr-bfmax
+```
+
 The output directory contains:
 
 - `dfr.csv`: one line per value of `R`, with the columns `dfr, R, tests, failures, dfr`, sorted by `R`;
