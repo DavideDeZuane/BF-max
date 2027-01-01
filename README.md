@@ -9,26 +9,35 @@ This repo ia s fork of [aws/bike-kem](https://github.com/awslabs/bike-kem/tree/m
 
 ## Results
 
-Sizes and clock cycles (kCC, thousands of cycles) at the smallest `r` that
-reaches the target DFR, measured on <CPU> with <compiler and flags>.
-
-| DFR | Decoder | r (bits) | \|pk\| = \|ct\| (B) | Keygen (kCC) | Enc (kCC) | Dec (kCC) | KEM (kCC) |
-|:---:|:---|---:|---:|---:|---:|---:|---:|
-| 10⁻⁵ | BGF | 10 427 | 1 304 | 386 | 86 | 428 | 900 |
-| | OoP | 11 171 | 1 397 | 402 | 88 | 281 | 771 |
-| | BF-Max | 9 883 | 1 236 | 378 | 86 | 622 | 1 086 |
-| | BFH-R | 9 677 | 1 210 | 391 | 85 | 464 | 940 |
-| 10⁻⁶ | BGF | 10 589 | 1 324 | 396 | 87 | 432 | 915 |
-| | OoP | 11 261 | 1 408 | 476 | 88 | 278 | 842 |
-| | BF-Max | 10 037 | 1 255 | 399 | 86 | 626 | 1 111 |
-| | BFH-R | 9 851 | 1 232 | 402 | 86 | 480 | 968 |
-| 10⁻⁷ | BGF | 10 837 | 1 355 | 383 | 87 | 439 | 909 |
-| | OoP | 11 437 | 1 430 | 409 | 88 | 284 | 781 |
-| | BF-Max | 10 133 | 1 267 | 397 | 86 | 625 | 1 108 |
-| | BFH-R | 9 941 | 1 243 | 395 | 86 | 473 | 954 |
-
-
-
+<table>
+  <thead>
+    <tr>
+      <th align="center">DFR</th>
+      <th align="left">Decoder</th>
+      <th align="right">r (bits)</th>
+      <th align="right">Keygen (kCC)</th>
+      <th align="right">Enc (kCC)</th>
+      <th align="right">Dec (kCC)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td rowspan="4" align="center" valign="middle">10<sup>−5</sup></td>
+        <td>BGF</td><td align="right">10 427</td><td align="right">386</td><td align="right">86</td><td align="right">428</td></tr>
+    <tr><td>OoP</td><td align="right">11 171</td><td align="right">402</td><td align="right">88</td><td align="right">281</td></tr>
+    <tr><td>BF-Max</td><td align="right">9 883</td><td align="right">378</td><td align="right">86</td><td align="right">622</td></tr>
+    <tr><td>BFH-R</td><td align="right">9 677</td><td align="right">391</td><td align="right">85</td><td align="right">464</td></tr>
+    <tr><td rowspan="4" align="center" valign="middle">10<sup>−6</sup></td>
+        <td>BGF</td><td align="right">10 589</td><td align="right">396</td><td align="right">87</td><td align="right">432</td></tr>
+    <tr><td>OoP</td><td align="right">11 261</td><td align="right">476</td><td align="right">88</td><td align="right">278</td></tr>
+    <tr><td>BF-Max</td><td align="right">10 037</td><td align="right">399</td><td align="right">86</td><td align="right">626</td></tr>
+    <tr><td>BFH-R</td><td align="right">9 851</td><td align="right">402</td><td align="right">86</td><td align="right">480</td></tr>
+    <tr><td rowspan="4" align="center" valign="middle">10<sup>−7</sup></td>
+        <td>BGF</td><td align="right">10 837</td><td align="right">383</td><td align="right">87</td><td align="right">439</td></tr>
+    <tr><td>OoP</td><td align="right">11 437</td><td align="right">409</td><td align="right">88</td><td align="right">284</td></tr>
+    <tr><td>BF-Max</td><td align="right">10 133</td><td align="right">397</td><td align="right">86</td><td align="right">625</td></tr>
+    <tr><td>BFH-R</td><td align="right">9 941</td><td align="right">395</td><td align="right">86</td><td align="right">473</td></tr>
+  </tbody>
+</table>
 
 
 ## BF-max 
