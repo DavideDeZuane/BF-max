@@ -1,5 +1,16 @@
 # Benchmarks
 
+e reference implementation of the BIKE team comes with functional tests
+(`bike-test`, the known-answer tests and the sanitizer checks in `tests/`).
+To measure the decoders we added two test programs. They are built only on
+request, with their CMake option:
+
+| Program | Source | CMake option | What it measures |
+|---|---|---|---|
+| `bike-dfr-test` | `tests/test_dfr.c` | `BUILD_DFR_TEST=ON` | the decoding failure rate: runs `N` encapsulations and decapsulations and counts the failures |
+| `cc-test` | `tests/test_cc.c` | `BUILD_CC_TEST=ON` | the clock cycles of a decapsulation, measured with libcpucycles, with a new key pair for every run |
+
+
 Two scripts automate the whole benchmarking process.
 Both take the same positional arguments:
 
